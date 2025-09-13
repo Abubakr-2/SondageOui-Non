@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sondage Oui/Non</title>
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      min-height: 100vh; 
+      margin: 0; 
+      padding: 20px;
+      background: #f0f0f0;
+    }
+    h1 { text-align: center; }
+    button { 
+      font-size: 24px; 
+      margin: 10px; 
+      padding: 15px 30px; 
+      border: none; 
+      border-radius: 10px; 
+      cursor: pointer; 
+      transition: transform 0.1s; 
+    }
+    button:hover { transform: scale(1.05); }
+    #yesBtn { background-color: #4CAF50; color: white; }
+    #noBtn { background-color: #F44336; color: white; }
+    #message { margin-top: 20px; font-weight: bold; }
+    #chart_div { width: 100%; max-width: 400px; height: 300px; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <h1>Vote : Oui ou Non</h1>
+  <div>
+    <button id="yesBtn" onclick="sendVote('Oui')">✅ Oui</button>
+    <button id="noBtn" onclick="sendVote('Non')">❌ Non</button>
+  </div>
+  <div id="message"></div>
+  <div id="chart_div"></div>
+
+  <script>
+    const scriptURL = "https://script.google.com/macros/s/AKfycby1GliELa2FB1jo_OU9rPjcoRkc7jMc55XSixmjffE5jfc-DwJRYJtWZ2Rgjbh0hyOc/exec";
+
+    function sendVote(choice) {
+      fetch(scriptURL, {
+        method: 'POST',
+        body: new URLSearchParams({ "vote": choice })
+      })
+      .then(response => response.text())
+      .then(result => {
+        document.getElementById("message").innerText = "Merci ! Votre vote a été enregistré.";
+        fetchResults();
+      })
+      .catch(error => {
+        document.getElementById("message").innerText = "Erreur : " + error;
+      });
+    }
+
+    google.charts.load('current', {'packages':['corechart']});
+    google.charts.setOnLoadCallback(fetchResults);
+
+    async function fetchResults() {
+      try {
+        const response = await fetch(scriptURL + "?action=getResults");
+        const data = await response.json();
+        const chartData = google.visualization.arrayToDataTable([
+          ['Vote', 'Nombre'],
+          ['Oui', data.oui],
+          ['Non', data.non]
+        ]);
+        const options = {
+          title: 'Résultats actuels',
+          pieHole: 0.4,
+          colors: ['#4CAF50', '#F44336'],
+          legend: { position: 'bottom' }
+        };
+        const chart = new google.visualization.PieChart(document.getElementById('chart_div'));
+        chart.draw(chartData, options);
+      } catch (err) {
+        console.error("Erreur lors de la récupération des résultats :", err);
+      }
+    }
+
+    setInterval(fetchResults, 10000);
+  </script>
+</body>
+</html>
